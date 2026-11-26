@@ -21,57 +21,14 @@ http.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-let refreshPromise: Promise<string | null> | null = null;
-
-async function refreshAccessToken(): Promise<string | null> {
-  const { refreshToken, setAccessToken, logout } = useAuthStore.getState();
-  if (!refreshToken) {
-    logout();
-    return null;
-  }
-
-  try {
-    const res = await axios.post<{ accessToken: string }>(
-      `${API_BASE_URL}/auth/refresh`,
-      { refreshToken },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          'ngrok-skip-browser-warning': 'true',
-        },
-      },
-    );
-    const nextToken = res.data?.accessToken;
-    if (!nextToken) {
-      logout();
-      return null;
-    }
-    setAccessToken(nextToken);
-    return nextToken;
-  } catch {
-    logout();
-    return null;
-  }
-}
-
 http.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
-    const isAuthRoute = originalRequest?.url?.includes('/auth/login') || originalRequest?.url?.includes('/auth/refresh');
+    const originalRequest = error.config as InternalAxiosRequestConfig | undefined;
+    const isAuthRoute = originalRequest?.url?.includes('/auth/login');
 
-    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthRoute) {
-      originalRequest._retry = true;
-      if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
-          refreshPromise = null;
-        });
-      }
-      const nextToken = await refreshPromise;
-      if (nextToken) {
-        originalRequest.headers.Authorization = `Bearer ${nextToken}`;
-        return http(originalRequest);
-      }
+    if (error.response?.status === 401 && !isAuthRoute) {
+      useAuthStore.getState().logout();
     }
 
     return Promise.reject(error);

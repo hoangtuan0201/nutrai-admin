@@ -35,7 +35,6 @@ export const LoginPage: React.FC = () => {
 
       setSession({
         accessToken: res.tokens.accessToken,
-        refreshToken: res.tokens.refreshToken,
         user: res.user,
       });
       navigate('/', { replace: true });

@@ -49,7 +49,6 @@ export interface AdminAuthUser {
 export interface LoginResponse {
   tokens: {
     accessToken: string;
-    refreshToken: string;
   };
   isNewUser: boolean;
   user: AdminAuthUser;
